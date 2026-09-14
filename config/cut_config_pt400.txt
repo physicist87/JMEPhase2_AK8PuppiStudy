@@ -1,0 +1,19 @@
+# AK8 jet study cut configuration — HLT pT > 400 GeV
+# Format: key : value  (case-insensitive, trimmed)
+#
+# For boosted top studies: p_T > 15 GeV is far too soft for a top-mass
+# peak to show up. p_T > 200 GeV is a reasonable first check; p_T > 400 GeV
+# is where the boosted-top mass structure should actually become visible.
+
+# Gen-matching cone size
+dR       : 0.2
+
+# HLT jet pT threshold [GeV]
+hltjet pt: 400
+
+# Gen jet pT threshold [GeV]
+genjet pt: 15
+
+# Gen top/W matching cone size (AK8 jet radius = 0.8; matching a jet
+# to a parton-level top/W, not two same-size jets)
+topw dr  : 0.8

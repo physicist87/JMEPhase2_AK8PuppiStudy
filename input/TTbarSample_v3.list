@@ -1,0 +1,3 @@
+# TTbar sample file list
+# One ROOT file path per line. Lines starting with '#' are ignored.
+/Users/seungkyuha/SK_Analysis_v2/ServiceWork/JetMETTrigger/Phase2_Study/AK8JetStudy_v1/Ntuples/20260814_v1/ntuple_merged_partial_TTbar.root

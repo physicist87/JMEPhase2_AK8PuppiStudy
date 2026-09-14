@@ -1,0 +1,14 @@
+# AK8 jet study cut configuration
+# Format: key : value
+# Keys are case-insensitive and trimmed.
+# Lines starting with '#' are ignored.
+
+# Gen-matching cone size
+dR       : 0.2
+
+# HLT jet pT threshold [GeV]
+# Common values: 15, 150, 175, 200, 300
+hltjet pt: 15
+
+# Gen jet pT threshold [GeV]
+genjet pt: 15

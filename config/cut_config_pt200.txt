@@ -1,0 +1,15 @@
+# AK8 jet study cut configuration — HLT pT > 200 GeV
+# Format: key : value  (case-insensitive, trimmed)
+
+# Gen-matching cone size
+dR       : 0.2
+
+# HLT jet pT threshold [GeV]
+hltjet pt: 200
+
+# Gen jet pT threshold [GeV]
+genjet pt: 15
+
+# Gen top/W matching cone size (AK8 jet radius = 0.8; matching a jet
+# to a parton-level top/W, not two same-size jets)
+topw dr  : 0.8
