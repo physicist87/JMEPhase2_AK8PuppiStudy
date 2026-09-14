@@ -107,5 +107,12 @@ void GenParentFinder::writeHistos(TDirectory* topDir) {
 bool GenParentFinder::readHistos(TDirectory* topDir) {
     if (!topDir) return false;
     inventoryHisto_ = dynamic_cast<TH1F*>(topDir->Get(inventoryName_.c_str()));
-    return inventoryHisto_ != nullptr;
+    if (!inventoryHisto_) return false;
+    // Detach from the source TFile so the histogram survives fin->Close()
+    // in AK8Plotter::loadFromFile() — otherwise ROOT deletes it along with
+    // the file, leaving inventoryHisto_ dangling by the time run() reaches
+    // its drawGenInventory() call. Same fix GenDecayFinder::readHistos()
+    // already applies.
+    inventoryHisto_->SetDirectory(nullptr);
+    return true;
 }
