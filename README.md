@@ -215,7 +215,10 @@ top/W/Z'/Higgs 매칭 로직은 `doPartonMatching()`이라는 람다 하나로 �
 
 - `fillEvent()`: `genParticles_*` 브랜치를 직접 받아서 `isLastCopy`인 부모(|pdgId|==parentAbsPdgId)를 찾고, 그 `daughterIndices`를 따라가 자식 입자 pdgId를 전부 카운트. TLorentzVector 변환까지 클래스 내부에서 처리 — 호출하는 쪽(`AK8Analyzer`)은 브랜치만 넘기면 됨.
 - 결과물 두 가지: (1) 카테고리별 daughter 개수 바 차트 (`genDecayInventory_Zprime`, 설정 안 된 채널은 "Other" bin으로 잡힘 — 카테고리 목록이 실제로 전부 커버하는지 확인용), (2) 지정한 daughter 종(현재 tau, |pdgId|==15) 하나의 pt/y/phi/E/mass 키네매틱스 (`JetCollection` 재사용, `genTruth/genTau/`에 저장)
-- 현재 인스턴스: `zpDecayFinder_` (`AK8Analyzer`/`AK8Plotter` 양쪽에 동일한 설정으로 존재) — 부모 Z'(pdgId 32), daughter Gen Tau(|pdgId| 15). 다른 부모/자식 조합에도 재사용 가능하도록 일반화해서 설계함.
+- 현재 인스턴스 3개 (`AK8Analyzer`/`AK8Plotter` 양쪽에 동일한 설정으로 존재, 다른 부모/자식 조합에도 재사용 가능하도록 일반화해서 설계함):
+  - `zpDecayFinder_` — 부모 Z'(pdgId 32), daughter Gen Tau(|pdgId| 15).
+  - `higgsDecayFinder_` — 부모 Higgs(pdgId 25). 2026-09-18에 raw ntuple(XtoHH_MX500to1000, 60개 파일/18,063 이벤트/Higgs 36,126개)을 Python(`uproot`)으로 직접 스캔해서 카테고리 목록을 정함: 결과가 실제 SM branching ratio(bb̄ 58% 등)가 아니라 τ⁺τ⁻/gg/e⁺e⁻/cc̄/bb̄/μ⁺μ⁻ 각 ~14%, dd̄/uū/ss̄ 각 ~5%인 **거의 균등 분포**였고 WW/ZZ/γγ 채널은 한 건도 없었음 — 이 벤치마크 샘플은 실제 힉스 물리가 아니라 트리거를 다양한 채널에서 테스트하려고 설계된 것으로 보임. Daughter kinematics는 b쿼크(|pdgId| 5)로 추적 (`genTruth/genBfromHiggs/`).
+  - `topDecayFinder_` — 부모 top(pdgId 6), daughter 카테고리 W±/b/b̄ 뿐 (SM에서 t→Wb가 거의 100%이므로 "Other" bin은 항상 0에 가까워야 함 — TTbar 샘플에서 검증용). Daughter kinematics는 W 보손(|pdgId| 24)으로 추적 (`genTruth/genWfromTop/`).
 
 ### 7.8 GenParentFinder
 
@@ -250,10 +253,15 @@ higgsMatching/<prefix>_higgs_matching/   Gen Higgs 매칭 (ΔR<0.8, XtoHH_MX500t
 genTruth/genTop/, genTruth/genW/, genTruth/genZprime/, genTruth/genHiggs/
                                       Gen top/W/Z'/Higgs 자체의 pt/y/phi/E/mass (매칭과 무관)
 genTruth/genTau/                     Z'의 daughter tau pt/y/phi/E/mass (GenDecayFinder)
+genTruth/genBfromHiggs/              Higgs의 daughter b쿼크 pt/y/phi/E/mass (GenDecayFinder)
+genTruth/genWfromTop/                top의 daughter W보손 pt/y/phi/E/mass (GenDecayFinder)
 
 genParticleInventory                 [TH1F, 최상위] t/tbar/W+/W-/Z'/H 카운트 (last-copy만)
 genParticleInventoryAllStatus        [TH1F, 최상위] 같은 카운트, status 무관 (모든 카피)
 genDecayInventory_Zprime             [TH1F, 최상위] Z' daughter pdgId 카운트 (τ⁻/τ⁺/Other)
+genDecayInventory_Higgs              [TH1F, 최상위] Higgs daughter pdgId 카운트 (b/b̄/c/c̄/s/s̄/u/ū/d/d̄/
+                                      τ⁻/τ⁺/μ⁻/μ⁺/e⁻/e⁺/g/Other)
+genDecayInventory_Top                [TH1F, 최상위] top daughter pdgId 카운트 (W+/W-/b/b̄/Other)
 genParentInventory_Higgs             [TH1F, 최상위] Higgs의 실제 production parent pdgId 카운트
                                       (GenParentFinder — XtoHH의 "X"가 무엇인지 여기서 확인)
 
@@ -280,8 +288,10 @@ genParticles/
 ├── inventory/           AK8_genParticleInventory.pdf (last-copy 카운트)
 │                        AK8_genParticleInventoryAllStatus.pdf (status 무관 카운트)
 │                        AK8_genDecayInventory_Zprime.pdf (Z' daughter 카운트: τ⁻/τ⁺/Other)
+│                        AK8_genDecayInventory_Higgs.pdf (Higgs daughter 카운트: b/c/s/u/d/τ/μ/e/g/Other)
+│                        AK8_genDecayInventory_Top.pdf (top daughter 카운트: W+/W-/b/b̄/Other)
 │                        AK8_genParentInventory_Higgs.pdf (Higgs의 production parent 카운트 — XtoHH의 "X" 정체 확인용)
-└── truth/genTop|genW|genZprime|genHiggs|genTau/   각 입자의 pt/y/phi/E/mass 개별 플랏
+└── truth/genTop|genW|genZprime|genHiggs|genTau|genBfromHiggs|genWfromTop/   각 입자의 pt/y/phi/E/mass 개별 플랏
                                            (genTau = Z'의 daughter tau)
 
 matching/

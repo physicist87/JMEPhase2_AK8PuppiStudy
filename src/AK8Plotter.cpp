@@ -44,6 +44,8 @@ bool AK8Plotter::run(const std::string& rootIn, const std::string& outDir) {
     defineHiggsMatching();
     defineGenTruthKinematics();
     defineZpDecayFinder();
+    defineHiggsDecayFinder();
+    defineTopDecayFinder();
 
     if (!loadFromFile(rootIn)) {
         std::cerr << "[AK8Plotter] Failed to load histograms from: " << rootIn << std::endl;
@@ -61,6 +63,8 @@ bool AK8Plotter::run(const std::string& rootIn, const std::string& outDir) {
     const std::string dGenW       = ensureDir(outDir + "/genParticles/truth/genW");
     const std::string dGenZp      = ensureDir(outDir + "/genParticles/truth/genZprime");
     const std::string dGenTau     = ensureDir(outDir + "/genParticles/truth/genTau");
+    const std::string dGenBfromHiggs = ensureDir(outDir + "/genParticles/truth/genBfromHiggs");
+    const std::string dGenWfromTop   = ensureDir(outDir + "/genParticles/truth/genWfromTop");
     const std::string dMatchGenAK8 = ensureDir(outDir + "/matching/genAK8");
     const std::string dMatchLead    = ensureDir(outDir + "/matching/genAK8_leading");
     const std::string dMatchSublead = ensureDir(outDir + "/matching/genAK8_subleading");
@@ -107,6 +111,16 @@ bool AK8Plotter::run(const std::string& rootIn, const std::string& outDir) {
     if (hasZpDecay_)
         drawGenInventory(zpDecayFinder_.inventoryHisto(), dGenInv, "genDecayInventory_Zprime",
                          "Z' Decay Products");
+    // PDF: Higgs daughter breakdown (see src/AK8Analyzer.h's
+    // higgsDecayFinder_ comment — a quasi-democratic mix of quark/lepton/
+    // gluon pairs, not the realistic SM branching ratio).
+    if (hasHiggsDecay_)
+        drawGenInventory(higgsDecayFinder_.inventoryHisto(), dGenInv, "genDecayInventory_Higgs",
+                         "Higgs Decay Products");
+    // PDF: Top daughter breakdown — expected to land ~100% in W+b/W-bbar.
+    if (hasTopDecay_)
+        drawGenInventory(topDecayFinder_.inventoryHisto(), dGenInv, "genDecayInventory_Top",
+                         "Top Decay Products");
     // PDF: what actually produces the Higgs (e.g. reveals "X"'s pdgId in
     // an XtoHH sample) — see src/GenParentFinder.h. Bin labels are
     // whatever pdgIds were discovered at run time, not declared up front.
@@ -127,6 +141,14 @@ bool AK8Plotter::run(const std::string& rootIn, const std::string& outDir) {
     if (hasZpDecay_)
         for (const auto& def : genTauDefs_)
             drawKinSingle(def, zpDecayFinder_.daughterKinematics(), dGenTau, "");
+    // PDF: Gen b-from-Higgs kinematics (Higgs decay products, |pdgId|==5).
+    if (hasHiggsDecay_)
+        for (const auto& def : genBfromHiggsDefs_)
+            drawKinSingle(def, higgsDecayFinder_.daughterKinematics(), dGenBfromHiggs, "");
+    // PDF: Gen W-from-top kinematics (top decay products, |pdgId|==24).
+    if (hasTopDecay_)
+        for (const auto& def : genWfromTopDefs_)
+            drawKinSingle(def, topDecayFinder_.daughterKinematics(), dGenWfromTop, "");
 
     // PDF: gen-AK8-jet matching (original)
     drawDRPlots(matchHistos_, dMatchGenAK8, dRcut_, "", "");
@@ -473,12 +495,15 @@ void AK8Plotter::defineGenTruthKinematics() {
         { "E",    "Energy [GeV]",  100,    0., 4000. },
         { "mass", "Mass [GeV]",    100,    0., 3000. },
     };
+    // Must stay in sync with AK8Analyzer.cpp's genHiggsDefs_ (0-300 GeV to
+    // show the full M_H = 20-250 GeV scan for this sample, not a single
+    // ~125 GeV resonance).
     genHiggsDefs_ = {
         { "pt",   "p_{T} [GeV]",   100,    0., 2000. },
         { "y",    "Rapidity y",     60,   -6.,    6. },
         { "phi",  "#phi [rad]",     64,  -3.2,   3.2 },
         { "E",    "Energy [GeV]",  100,    0., 2000. },
-        { "mass", "Mass [GeV]",    100,  100.,  150. },
+        { "mass", "Mass [GeV]",    100,    0.,  300. },
     };
 }
 
@@ -491,6 +516,30 @@ void AK8Plotter::defineZpDecayFinder() {
         { "phi",  "#phi [rad]",     64, -3.2,   3.2 },
         { "E",    "Energy [GeV]",  100,   0., 1500. },
         { "mass", "Mass [GeV]",    100,   0.,    5. },
+    };
+}
+
+// ----------------------------------------------------------
+void AK8Plotter::defineHiggsDecayFinder() {
+    // Must stay in sync with AK8Analyzer::bookHiggsDecayFinder().
+    genBfromHiggsDefs_ = {
+        { "pt",   "p_{T} [GeV]",   100,   0., 1000. },
+        { "y",    "Rapidity y",     60,  -6.,    6. },
+        { "phi",  "#phi [rad]",     64, -3.2,   3.2 },
+        { "E",    "Energy [GeV]",  100,   0., 1500. },
+        { "mass", "Mass [GeV]",    100,   0.,   10. },
+    };
+}
+
+// ----------------------------------------------------------
+void AK8Plotter::defineTopDecayFinder() {
+    // Must stay in sync with AK8Analyzer::bookTopDecayFinder().
+    genWfromTopDefs_ = {
+        { "pt",   "p_{T} [GeV]",   100,    0., 2000. },
+        { "y",    "Rapidity y",     60,   -6.,    6. },
+        { "phi",  "#phi [rad]",     64,  -3.2,   3.2 },
+        { "E",    "Energy [GeV]",  100,    0., 2000. },
+        { "mass", "Mass [GeV]",    100,   60.,  100. },
     };
 }
 
@@ -611,6 +660,18 @@ bool AK8Plotter::loadFromFile(const std::string& rootIn) {
         if (!hasZpDecay_) {
             std::cerr << "[AK8Plotter] No Z' decay-product inventory/Gen Tau in: "
                       << rootIn << " (re-run AK8Analyze to get Z' decay plots)"
+                      << std::endl;
+        }
+        hasHiggsDecay_ = higgsDecayFinder_.readHistos(fin, dGenTruth, genBfromHiggsDefs_);
+        if (!hasHiggsDecay_) {
+            std::cerr << "[AK8Plotter] No Higgs decay-product inventory/Gen b-from-H in: "
+                      << rootIn << " (re-run AK8Analyze to get Higgs decay plots)"
+                      << std::endl;
+        }
+        hasTopDecay_ = topDecayFinder_.readHistos(fin, dGenTruth, genWfromTopDefs_);
+        if (!hasTopDecay_) {
+            std::cerr << "[AK8Plotter] No top decay-product inventory/Gen W-from-t in: "
+                      << rootIn << " (re-run AK8Analyze to get top decay plots)"
                       << std::endl;
         }
     } else {

@@ -54,8 +54,15 @@ struct SampleConfig {
 };
 
 const std::vector<SampleConfig> kSamples = {
-    { "QCD",       "QCD",   kRed+1,  1 },
-    { "t#bar{t}",  "TTbar", kBlue+1, 1 },
+    { "QCD",                     "QCD",   kRed+1,   1 },
+    { "t#bar{t}",                "TTbar", kBlue+1,  1 },
+    // Restored for the cross-process collection-shape check (does the
+    // PF/PUPPI/CHS/SoftDrop mass-shape pattern repeat regardless of
+    // physics process?) — dirname stays "ZtoTT" (matches output/ZtoTT/...
+    // on disk), but the label says what it actually decays to (confirmed
+    // Z'->tau+tau-, see src/GenDecayFinder.h / README section 12).
+    { "Z' #rightarrow #tau#tau", "ZtoTT", kBlack,   1 },
+    { "X #rightarrow HH",        "XtoHH_MX500to1000", kGreen+2, 1 },
 };
 
 // HLT pT thresholds to loop over (kinematics/multiplicity/matching only —
@@ -152,6 +159,8 @@ const std::vector<MatchTargetConfig> kMatchTargets = {
     { "top02",  "topMatching02", "Top-matched (#DeltaR<0.2)", "top02" },
     { "w02",    "wMatching02",   "W-matched (#DeltaR<0.2)",   "w02"   },
     { "zp",     "zpMatching",    "Z'-matched",     "zp"    },
+    // Gen Higgs (pdgId=25) matching — added for XtoHH_MX500to1000.
+    { "higgs",  "higgsMatching", "Higgs-matched",  "higgs" },
 };
 
 // (4) Gen truth top/W/Z' kinematics — genTruth/<prefix>/<prefix>_<key>
@@ -161,9 +170,10 @@ struct GenTruthConfig {
 };
 
 const std::vector<GenTruthConfig> kGenTruthParticles = {
-    { "Gen Top", "genTop"    },
-    { "Gen W",   "genW"      },
-    { "Gen Z'",  "genZprime" },
+    { "Gen Top",   "genTop"    },
+    { "Gen W",     "genW"      },
+    { "Gen Z'",    "genZprime" },
+    { "Gen Higgs", "genHiggs"  },
 };
 
 const std::vector<VarConfig> kGenTruthVariables = {

@@ -127,6 +127,46 @@ private:
     };
     std::vector<HistoDef> genTauDefs_;
 
+    // Higgs decay-product finder: confirms/records what the last-copy
+    // Higgs actually decays to, same pattern as zpDecayFinder_ above.
+    // Empirically checked directly on the raw XtoHH_MX500to1000 ntuple
+    // (2026-09-18, 60 files / 18,063 events / 36,126 Higgs) BEFORE wiring
+    // this up: the decay is a quasi-democratic mix — tau tau/gg/ee/cc/bb/
+    // mumu each ~14%, dd/uu/ss each ~5%, and NO WW/ZZ/gamma-gamma channel
+    // observed at all. This is NOT the realistic SM Higgs branching ratio
+    // (which is dominated by bb ~58%) — this benchmark sample appears to
+    // spread the Higgs decay across many trigger-relevant final states on
+    // purpose. Full daughter kinematics are tracked for the b quark
+    // (|pdgId|==5), the flagship channel for AK8 substructure/tagging.
+    GenDecayFinder higgsDecayFinder_{
+        "Higgs", 25,
+        { {"#splitline{b}{(5)}",        5},  {"#splitline{#bar{b}}{(-5)}",  -5},
+          {"#splitline{c}{(4)}",        4},  {"#splitline{#bar{c}}{(-4)}",  -4},
+          {"#splitline{s}{(3)}",        3},  {"#splitline{#bar{s}}{(-3)}",  -3},
+          {"#splitline{u}{(2)}",        2},  {"#splitline{#bar{u}}{(-2)}",  -2},
+          {"#splitline{d}{(1)}",        1},  {"#splitline{#bar{d}}{(-1)}",  -1},
+          {"#splitline{#tau^{-}}{(15)}",15}, {"#splitline{#tau^{+}}{(-15)}",-15},
+          {"#splitline{#mu^{-}}{(13)}", 13}, {"#splitline{#mu^{+}}{(-13)}", -13},
+          {"#splitline{e^{-}}{(11)}",   11}, {"#splitline{e^{+}}{(-11)}",   -11},
+          {"#splitline{g}{(21)}",       21} },
+        "Gen b (from H)", "genBfromHiggs", 5, kSpring+2
+    };
+    std::vector<HistoDef> genBfromHiggsDefs_;
+
+    // Top decay-product finder: confirms t/tbar -> W b (near-100% SM
+    // branching ratio via V_tb =~ 1). Not needed to "discover" anything
+    // the way the Higgs one was, but wired up the same way so the TTbar
+    // sample gets the same validated-decay-channel treatment (and so any
+    // future non-SM top-like sample would show up as a deviation here).
+    // Full daughter kinematics are tracked for the W boson (|pdgId|==24).
+    GenDecayFinder topDecayFinder_{
+        "Top", 6,
+        { {"#splitline{W^{+}}{(24)}", 24}, {"#splitline{W^{-}}{(-24)}", -24},
+          {"#splitline{b}{(5)}",       5}, {"#splitline{#bar{b}}{(-5)}", -5} },
+        "Gen W (from t)", "genWfromTop", 24, kOrange+3
+    };
+    std::vector<HistoDef> genWfromTopDefs_;
+
     // Finds the true production parent of the gen Higgs (see
     // src/GenParentFinder.h) — for XtoHH_MX500to1000, "X"'s pdgId isn't
     // known ahead of time the way Z'=32 was, so rather than guessing this
@@ -176,6 +216,12 @@ private:
     void bookGenTruthKinematics();
     // Books zpDecayFinder_ (Z' daughter inventory + Gen Tau kinematics).
     void bookZpDecayFinder();
+    // Books higgsDecayFinder_ (Higgs daughter inventory + Gen b-from-H
+    // kinematics).
+    void bookHiggsDecayFinder();
+    // Books topDecayFinder_ (top daughter inventory + Gen W-from-t
+    // kinematics).
+    void bookTopDecayFinder();
 
     // Returns branch pointers for a given collection prefix.
     // Add new collections here if the input tree grows.
@@ -222,6 +268,11 @@ private:
     //            genTruth/genTop/, genTruth/genW/, genTruth/genZprime/,
     //            genTruth/genHiggs/, genTruth/genTau/ (Z' decay products),
     //            genDecayInventory_Zprime (top-level TH1F, Z' daughter breakdown),
+    //            genDecayInventory_Higgs (top-level TH1F, Higgs daughter
+    //            breakdown), genTruth/genBfromHiggs/ (b-quark kinematics
+    //            from Higgs decay), genDecayInventory_Top (top-level TH1F,
+    //            top daughter breakdown -- expected to be ~100% W+b),
+    //            genTruth/genWfromTop/ (W-boson kinematics from top decay),
     //            genParentInventory_Higgs (top-level TH1F, discovers what
     //            actually produces the Higgs -- e.g. "X" in XtoHH samples)
     void saveROOT(const std::string& rootOut, const EventSelector& sel);

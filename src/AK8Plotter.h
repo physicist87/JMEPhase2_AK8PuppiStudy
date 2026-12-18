@@ -76,6 +76,35 @@ private:
     std::vector<HistoDef> genTauDefs_;
     bool hasZpDecay_ = false;
 
+    // Higgs / Top decay-product finders — must stay in sync with
+    // AK8Analyzer's copies (same ctor args). See src/GenDecayFinder.h and
+    // src/AK8Analyzer.h's comments for the empirical decay-channel
+    // breakdown that motivated the Higgs category list.
+    GenDecayFinder higgsDecayFinder_{
+        "Higgs", 25,
+        { {"#splitline{b}{(5)}",        5},  {"#splitline{#bar{b}}{(-5)}",  -5},
+          {"#splitline{c}{(4)}",        4},  {"#splitline{#bar{c}}{(-4)}",  -4},
+          {"#splitline{s}{(3)}",        3},  {"#splitline{#bar{s}}{(-3)}",  -3},
+          {"#splitline{u}{(2)}",        2},  {"#splitline{#bar{u}}{(-2)}",  -2},
+          {"#splitline{d}{(1)}",        1},  {"#splitline{#bar{d}}{(-1)}",  -1},
+          {"#splitline{#tau^{-}}{(15)}",15}, {"#splitline{#tau^{+}}{(-15)}",-15},
+          {"#splitline{#mu^{-}}{(13)}", 13}, {"#splitline{#mu^{+}}{(-13)}", -13},
+          {"#splitline{e^{-}}{(11)}",   11}, {"#splitline{e^{+}}{(-11)}",   -11},
+          {"#splitline{g}{(21)}",       21} },
+        "Gen b (from H)", "genBfromHiggs", 5, kSpring+2
+    };
+    std::vector<HistoDef> genBfromHiggsDefs_;
+    bool hasHiggsDecay_ = false;
+
+    GenDecayFinder topDecayFinder_{
+        "Top", 6,
+        { {"#splitline{W^{+}}{(24)}", 24}, {"#splitline{W^{-}}{(-24)}", -24},
+          {"#splitline{b}{(5)}",       5}, {"#splitline{#bar{b}}{(-5)}", -5} },
+        "Gen W (from t)", "genWfromTop", 24, kOrange+3
+    };
+    std::vector<HistoDef> genWfromTopDefs_;
+    bool hasTopDecay_ = false;
+
     // Discovers what actually produces the Higgs (see
     // src/GenParentFinder.h) — must stay in sync with AK8Analyzer's copy
     // (same ctor args). No "define" step needed: unlike genHiggsDefs_
@@ -144,6 +173,12 @@ private:
     // Sets genTauDefs_ (zpDecayFinder_ itself is constructed via an
     // in-class member initializer, same ctor args as AK8Analyzer's copy).
     void defineZpDecayFinder();
+    // Sets genBfromHiggsDefs_ (higgsDecayFinder_ itself is constructed via
+    // an in-class member initializer, same ctor args as AK8Analyzer's copy).
+    void defineHiggsDecayFinder();
+    // Sets genWfromTopDefs_ (topDecayFinder_ itself is constructed via an
+    // in-class member initializer, same ctor args as AK8Analyzer's copy).
+    void defineTopDecayFinder();
 
     // Reads run metadata + all histograms from rootIn.
     bool loadFromFile(const std::string& rootIn);

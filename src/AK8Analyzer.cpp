@@ -28,6 +28,8 @@ void AK8Analyzer::run(const std::string&   rootOut,
     bookGenInventory();
     bookGenTruthKinematics();
     bookZpDecayFinder();
+    bookHiggsDecayFinder();
+    bookTopDecayFinder();
 
     eventLoop(sel);
     saveROOT(rootOut, sel);
@@ -251,15 +253,18 @@ void AK8Analyzer::bookGenTruthKinematics() {
     genWCol_.bookHistos(genWDefs_);
     genZpCol_.bookHistos(genZpDefs_);
 
-    // Higgs mass is narrowly known (~125 GeV) so a tighter range than
-    // top/W/Z' is appropriate — makes any mis-reconstruction/mis-matching
-    // visually obvious rather than lost in a wide axis.
+    // NOTE: this sample (XtoHH_MX*_MH-20to250_...) scans the generated Higgs
+    // mass over M_H = 20-250 GeV rather than a single ~125 GeV resonance, so
+    // the mass range must be wide enough to show that full scan rather than
+    // clipping it into over/underflow (previously hardcoded to 100-150 GeV,
+    // which only showed a flat slice with no resonance and a misleadingly
+    // narrow Std Dev).
     genHiggsDefs_ = {
         { "pt",   "p_{T} [GeV]",   100,    0., 2000. },
         { "y",    "Rapidity y",     60,   -6.,    6. },
         { "phi",  "#phi [rad]",     64,  -3.2,   3.2 },
         { "E",    "Energy [GeV]",  100,    0., 2000. },
-        { "mass", "Mass [GeV]",    100,  100.,  150. },
+        { "mass", "Mass [GeV]",    100,    0.,  300. },
     };
     genHiggsCol_.bookHistos(genHiggsDefs_);
 }
@@ -278,6 +283,37 @@ void AK8Analyzer::bookZpDecayFinder() {
         { "mass", "Mass [GeV]",    100,   0.,    5. },
     };
     zpDecayFinder_.bookHistos(genTauDefs_);
+}
+
+// ----------------------------------------------------------
+void AK8Analyzer::bookHiggsDecayFinder() {
+    // b-quark mass is ~4.18 GeV regardless of momentum (same fixed-mass
+    // convention as genTauDefs_ for tau) -- range just needs to bracket
+    // that comfortably, kept round since mass isn't the interesting
+    // variable here.
+    genBfromHiggsDefs_ = {
+        { "pt",   "p_{T} [GeV]",   100,   0., 1000. },
+        { "y",    "Rapidity y",     60,  -6.,    6. },
+        { "phi",  "#phi [rad]",     64, -3.2,   3.2 },
+        { "E",    "Energy [GeV]",  100,   0., 1500. },
+        { "mass", "Mass [GeV]",    100,   0.,   10. },
+    };
+    higgsDecayFinder_.bookHistos(genBfromHiggsDefs_);
+}
+
+// ----------------------------------------------------------
+void AK8Analyzer::bookTopDecayFinder() {
+    // Same W mass range as genWDefs_ (60-100 GeV) -- it's the same
+    // physical W boson regardless of whether it came from a top or was
+    // matched directly via genInventoryHisto_.
+    genWfromTopDefs_ = {
+        { "pt",   "p_{T} [GeV]",   100,    0., 2000. },
+        { "y",    "Rapidity y",     60,   -6.,    6. },
+        { "phi",  "#phi [rad]",     64,  -3.2,   3.2 },
+        { "E",    "Energy [GeV]",  100,    0., 2000. },
+        { "mass", "Mass [GeV]",    100,   60.,  100. },
+    };
+    topDecayFinder_.bookHistos(genWfromTopDefs_);
 }
 
 // ----------------------------------------------------------
@@ -542,6 +578,22 @@ void AK8Analyzer::eventLoop(const EventSelector& sel) {
                                      *genParticles_pt, *genParticles_eta,
                                      *genParticles_phi, *genParticles_mass);
 
+            // Higgs decay-product inventory + Gen b-from-H kinematics --
+            // same pattern as zpDecayFinder_ above (see
+            // src/AK8Analyzer.h's higgsDecayFinder_ comment for the
+            // empirical decay-channel breakdown this was built to record).
+            higgsDecayFinder_.fillEvent(*genParticles_pdgId, *genParticles_statusFlags,
+                                        *genParticles_daughterIndices,
+                                        *genParticles_pt, *genParticles_eta,
+                                        *genParticles_phi, *genParticles_mass);
+
+            // Top decay-product inventory + Gen W-from-t kinematics --
+            // expected to land ~100% in the W+b / W-b-bar bins.
+            topDecayFinder_.fillEvent(*genParticles_pdgId, *genParticles_statusFlags,
+                                      *genParticles_daughterIndices,
+                                      *genParticles_pt, *genParticles_eta,
+                                      *genParticles_phi, *genParticles_mass);
+
             // Parton matching: HLT jet -> closest gen top/W/Z' (charge-
             // agnostic), for a given (histos, candidate indices, ΔR cut).
             // Shared by the topWDRcut_ (0.8, AK8 cone) working point and
@@ -656,6 +708,10 @@ void AK8Analyzer::saveROOT(const std::string& rootOut, const EventSelector& sel)
     // Z' daughter inventory (top-level TH1F) + Gen Tau kinematics (into
     // the same genTruth/ directory as genTopCol_/genWCol_/genZpCol_).
     zpDecayFinder_.writeHistos(fout, dGenTruth);
+    // Higgs daughter inventory (top-level TH1F) + Gen b-from-H kinematics.
+    higgsDecayFinder_.writeHistos(fout, dGenTruth);
+    // Top daughter inventory (top-level TH1F) + Gen W-from-t kinematics.
+    topDecayFinder_.writeHistos(fout, dGenTruth);
 
     // Gen particle inventory (top-level, not per-collection)
     fout->cd();
